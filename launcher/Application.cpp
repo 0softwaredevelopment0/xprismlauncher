@@ -108,7 +108,6 @@
 #include <utility>
 
 #include "InstanceList.h"
-#include "MTPixmapCache.h"
 
 #include <minecraft/auth/AccountList.h>
 #include "icons/IconList.h"
@@ -159,17 +158,12 @@
 #endif
 
 #if defined Q_OS_WIN32
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
 #include <windows.h>
 #endif
 
 #include "console/Console.h"
 
 static const QLatin1String g_liveCheckFile("live.check");
-
-PixmapCache* PixmapCache::s_instance = nullptr;
 
 static bool isANSIColorConsole;
 
@@ -395,11 +389,11 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // the dir param. it makes multimc data path point to whatever the user specified
         // on command line
         adjustedBy = "Command line";
-        dataPath = dirParam;
+        dataPath = QDir(dirParam).absolutePath();
     } else if (dataDirEnv = QProcessEnvironment::systemEnvironment().value(QString("%1_DATA_DIR").arg(BuildConfig.LAUNCHER_NAME.toUpper()));
                !dataDirEnv.isEmpty()) {
         adjustedBy = "System environment";
-        dataPath = dataDirEnv;
+        dataPath = QDir(dataDirEnv).absolutePath();
     } else {
         QDir foo;
         if (DesktopServices::isSnap()) {
@@ -919,7 +913,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         // Init page provider
         {
-            m_globalSettingsProvider = std::make_unique<GenericPageProvider>(tr("Settings"));
+            m_globalSettingsProvider = std::make_unique<GenericPageProvider>("");
             m_globalSettingsProvider->addPage<LauncherPage>();
             m_globalSettingsProvider->addPage<LanguagePage>();
             m_globalSettingsProvider->addPage<AppearancePage>();
@@ -930,8 +924,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             m_globalSettingsProvider->addPage<ExternalToolsPage>();
             m_globalSettingsProvider->addPage<ProxyPage>();
         }
-
-        PixmapCache::setInstance(new PixmapCache(this));
 
         qInfo() << "<> Settings loaded.";
     }
@@ -1689,6 +1681,7 @@ void Application::ShowGlobalSettings(class QWidget* parent, QString openPage)
     if (!m_globalSettingsProvider) {
         return;
     }
+    m_globalSettingsProvider->setDialogTitle(tr("Settings"));
     emit globalSettingsAboutToOpen();
     {
         SettingsObject::Lock lock(APPLICATION->settings());
