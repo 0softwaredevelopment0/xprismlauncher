@@ -13,6 +13,9 @@
         <file alias="rory-flat-xmas">rory-flat-xmas.png</file>
         <file alias="rory-flat-bday">rory-flat-bday.png</file>
         <file alias="rory-flat-spooky">rory-flat-spooky.png</file>
+        <!-- GitHub logo used by the "GithubCatIcons" appearance option -->
+        <!-- GitHub and the GitHub logo are trademarks of GitHub, Inc. -->
+        <file alias="github">github.png</file>
         <!-- teawie images -->
         <!-- copyright (c) SympathyTea 2023 -->
         <!-- these are licensed under the CC BY-SA 4.0 and have been unmodified aside from downscaling -->

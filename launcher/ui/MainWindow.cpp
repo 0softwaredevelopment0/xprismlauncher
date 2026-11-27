@@ -849,7 +849,14 @@ void MainWindow::updateCatState()
     ui->actionCAT->setVisible(catEnabled);
     m_catSeparator->setVisible(catEnabled);
     ui->actionCAT->setChecked(catVisible);
+    updateCatIcon();
     setCatBackground(catVisible);
+}
+
+void MainWindow::updateCatIcon()
+{
+    const bool githubCat = APPLICATION->settings()->get("GithubCatIcons").toBool();
+    ui->actionCAT->setIcon(githubCat ? QIcon(":/backgrounds/github") : QIcon::fromTheme("cat"));
 }
 
 void MainWindow::runModalTask(Task* task)
@@ -1519,6 +1526,7 @@ void MainWindow::newsButtonClicked()
 
 void MainWindow::onCatChanged(int)
 {
+    updateCatIcon();
     setCatBackground(APPLICATION->settings()->get("TheCat").toBool());
 }
 

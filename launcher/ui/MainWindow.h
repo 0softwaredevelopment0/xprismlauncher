@@ -89,6 +89,7 @@ class MainWindow : public QMainWindow {
     void onCatToggled(bool);
 
     void onCatChanged(int);
+    void updateCatIcon();
 
     void on_actionAbout_triggered();
 

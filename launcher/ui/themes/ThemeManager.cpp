@@ -348,6 +348,10 @@ void ThemeManager::applyCurrentlySelectedTheme(bool initial)
 
 QString ThemeManager::getCatPack(const QString& catName)
 {
+    // The GitHub logo override takes precedence over every cat pack and seasonal variant.
+    if (APPLICATION->settings()->get("GithubCatIcons").toBool())
+        return ":/backgrounds/github";
+
     auto catIter = m_catPacks.find(!catName.isEmpty() ? catName : APPLICATION->settings()->get("BackgroundCat").toString());
     if (catIter != m_catPacks.end()) {
         auto& catPack = catIter->second;

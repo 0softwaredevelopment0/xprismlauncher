@@ -42,6 +42,7 @@
 #include <QColorDialog>
 #include <QGraphicsOpacityEffect>
 #include <QLineEdit>
+#include <QSignalBlocker>
 #include "BuildConfig.h"
 #include "ui/themes/ITheme.h"
 #include "ui/themes/ThemeManager.h"
@@ -85,6 +86,11 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     connect(m_ui->widgetStyleComboBox, &QComboBox::currentIndexChanged, this, &AppearanceWidget::applyWidgetTheme);
     connect(m_ui->catPackComboBox, &QComboBox::currentIndexChanged, this, &AppearanceWidget::applyCatTheme);
     connect(m_ui->catOpacitySlider, &QAbstractSlider::valueChanged, this, &AppearanceWidget::updateCatPreview);
+    connect(m_ui->githubCatCheckBox, &QCheckBox::toggled, this, [this](bool enabled) {
+        APPLICATION->settings()->set("GithubCatIcons", enabled);
+        APPLICATION->currentCatChanged(m_ui->catPackComboBox->currentIndex());
+        updateCatPreview();
+    });
 
     connect(m_ui->iconsFolder, &QPushButton::clicked, this,
             [] { DesktopServices::openPath(APPLICATION->themeManager()->getIconThemesFolder().path()); });
@@ -123,6 +129,7 @@ void AppearanceWidget::applySettings()
         settings->set("TheCat", false);
     }
     settings->set("CatOpacity", m_ui->catOpacitySlider->value());
+    settings->set("GithubCatIcons", m_ui->githubCatCheckBox->isChecked());
     auto catFit = m_ui->catFitComboBox->currentIndex();
     settings->set("CatFit", catFit == 0 ? "fit" : catFit == 1 ? "fill" : "strech");
 
@@ -155,6 +162,11 @@ void AppearanceWidget::loadSettings()
 
     m_ui->enableCatCheckBox->setChecked(settings->get("EnableCat").toBool());
     m_ui->catOpacitySlider->setValue(settings->get("CatOpacity").toInt());
+
+    {
+        const QSignalBlocker blocker(m_ui->githubCatCheckBox);
+        m_ui->githubCatCheckBox->setChecked(settings->get("GithubCatIcons").toBool());
+    }
 
     auto catFit = settings->get("CatFit").toString();
     m_ui->catFitComboBox->setCurrentIndex(catFit == "fit" ? 0 : catFit == "fill" ? 1 : 2);

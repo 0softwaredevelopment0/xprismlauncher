@@ -398,6 +398,16 @@
         </property>
         <layout class="QVBoxLayout" name="verticalLayout_6">
          <item>
+          <widget class="QCheckBox" name="githubCatCheckBox">
+           <property name="toolTip">
+            <string>Replaces every cat pack image and the Meow icon with the GitHub logo.</string>
+           </property>
+           <property name="text">
+            <string>Use GitHub logo instead of the cat</string>
+           </property>
+          </widget>
+         </item>
+         <item>
           <widget class="QLabel" name="catOpacityLabel">
            <property name="text">
             <string>Cat Opacity</string>
@@ -827,6 +837,7 @@
   <tabstop>consoleFont</tabstop>
   <tabstop>fontSizeBox</tabstop>
   <tabstop>enableCatCheckBox</tabstop>
+  <tabstop>githubCatCheckBox</tabstop>
   <tabstop>catOpacitySlider</tabstop>
   <tabstop>catFitComboBox</tabstop>
   <tabstop>consolePreview</tabstop>
