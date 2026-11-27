@@ -204,7 +204,11 @@ void PrismExternalUpdater::checkForUpdates(bool triggeredByUser) const
                 qDebug() << "Update available:" << versionName << versionTag << releaseTimestamp;
                 qDebug() << "Update release notes:" << releaseNotes;
 
-                offerUpdate(versionName, versionTag, releaseNotes, triggeredByUser);
+                // Only show the "update available" dialog when the user explicitly
+                // asked for a check; background checks stay silent.
+                if (triggeredByUser) {
+                    offerUpdate(versionName, versionTag, releaseNotes, triggeredByUser);
+                }
             }
             break;
         default:
