@@ -18,6 +18,8 @@
  */
 #include "ThemeManager.h"
 
+#include <array>
+
 #include <QApplication>
 #include <QDir>
 #include <QDirListing>
@@ -271,6 +273,7 @@ void ThemeManager::setApplicationTheme(const QString& name, bool initial)
         themeDebugLog() << "applying theme" << theme->name();
         theme->apply(initial);
         applyCustomBackgroundColor(theme.get());
+        applyCustomTextColor(theme.get());
         setTitlebarColorOfAllWindowsOnMac(qApp->palette().window().color());
 
         m_logColors = theme->logColorScheme();
@@ -306,6 +309,25 @@ void ThemeManager::applyCustomBackgroundColor(ITheme* theme)
     for (const auto role : { QPalette::Text, QPalette::WindowText }) {
         if (Rainbow::contrastRatio(palette.color(QPalette::Active, role), color) < 4.5)
             palette.setColor(role, idealTextColor);
+    }
+
+    qApp->setPalette(palette);
+}
+
+void ThemeManager::applyCustomTextColor(ITheme* theme)
+{
+    const QColor color(APPLICATION->settings()->get("CustomTextColor").toString());
+    if (!color.isValid())
+        return;
+
+    QPalette palette = qApp->palette();
+
+    const std::array roles{ QPalette::Text, QPalette::WindowText, QPalette::ButtonText };
+    for (const auto role : roles) {
+        palette.setColor(role, color);
+
+        if (theme != nullptr)
+            palette.setColor(QPalette::Disabled, role, Rainbow::mix(color, theme->fadeColor(), theme->fadeAmount()));
     }
 
     qApp->setPalette(palette);

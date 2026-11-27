@@ -66,6 +66,8 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
         m_ui->catPackFolder->hide();
         m_ui->backgroundColorLabel->hide();
         m_ui->backgroundColorWidget->hide();
+        m_ui->textColorLabel->hide();
+        m_ui->textColorWidget->hide();
         m_ui->settingsBox->hide();
         m_ui->consolePreview->hide();
         m_ui->catPreview->hide();
@@ -98,6 +100,10 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     connect(m_ui->customBackgroundCheckBox, &QCheckBox::toggled, this, &AppearanceWidget::onCustomBackgroundToggled);
     connect(m_ui->backgroundColorButton, &QPushButton::clicked, this, &AppearanceWidget::onChooseBackgroundColor);
     connect(m_ui->backgroundColorEdit, &QLineEdit::editingFinished, this, &AppearanceWidget::onBackgroundColorEdited);
+
+    connect(m_ui->customTextColorCheckBox, &QCheckBox::toggled, this, &AppearanceWidget::onCustomTextToggled);
+    connect(m_ui->textColorButton, &QPushButton::clicked, this, &AppearanceWidget::onChooseTextColor);
+    connect(m_ui->textColorEdit, &QLineEdit::editingFinished, this, &AppearanceWidget::onTextColorEdited);
 }
 
 AppearanceWidget::~AppearanceWidget()
@@ -122,10 +128,14 @@ void AppearanceWidget::applySettings()
 
     if (!m_themesOnly) {
         QColor backgroundColor(m_ui->backgroundColorEdit->text());
-        const QString value = m_ui->customBackgroundCheckBox->isChecked() && backgroundColor.isValid()
-                                  ? backgroundColor.name(QColor::HexRgb)
-                                  : QString();
-        settings->set("CustomBackgroundColor", value);
+        settings->set("CustomBackgroundColor", m_ui->customBackgroundCheckBox->isChecked() && backgroundColor.isValid()
+                                                   ? backgroundColor.name(QColor::HexRgb)
+                                                   : QString());
+
+        QColor textColor(m_ui->textColorEdit->text());
+        settings->set("CustomTextColor", m_ui->customTextColorCheckBox->isChecked() && textColor.isValid()
+                                             ? textColor.name(QColor::HexRgb)
+                                             : QString());
     }
 }
 
@@ -236,18 +246,11 @@ void AppearanceWidget::applyCustomBackgroundColor()
 {
     updateBackgroundColorPreview();
 
-    const bool enabled = m_ui->customBackgroundCheckBox->isChecked();
     QColor color(m_ui->backgroundColorEdit->text());
     if (!color.isValid())
         color = QApplication::palette().color(QPalette::Window);
 
-    const QString value = enabled ? color.name(QColor::HexRgb) : QString();
-    SettingsObject* settings = APPLICATION->settings();
-    if (settings->get("CustomBackgroundColor").toString() == value)
-        return;
-
-    settings->set("CustomBackgroundColor", value);
-    APPLICATION->themeManager()->applyCurrentlySelectedTheme();
+    applyColorSetting("CustomBackgroundColor", m_ui->customBackgroundCheckBox->isChecked(), color.name(QColor::HexRgb));
 }
 
 void AppearanceWidget::updateBackgroundColorPreview()
@@ -257,6 +260,76 @@ void AppearanceWidget::updateBackgroundColorPreview()
         color = QApplication::palette().color(QPalette::Window);
 
     m_ui->backgroundColorPreview->setStyleSheet(QString("background-color: %1;").arg(color.name(QColor::HexRgb)));
+}
+
+void AppearanceWidget::onCustomTextToggled(bool enabled)
+{
+    m_ui->textColorEdit->setEnabled(enabled);
+    m_ui->textColorPreview->setEnabled(enabled);
+    m_ui->textColorButton->setEnabled(enabled);
+
+    applyCustomTextColor();
+}
+
+void AppearanceWidget::onChooseTextColor()
+{
+    QColor current(m_ui->textColorEdit->text());
+    if (!current.isValid())
+        current = QApplication::palette().color(QPalette::Text);
+
+    const QColor color = QColorDialog::getColor(current, this, tr("Select Text Color"));
+    if (!color.isValid())
+        return;
+
+    m_ui->textColorEdit->setText(color.name(QColor::HexRgb));
+    applyCustomTextColor();
+}
+
+void AppearanceWidget::onTextColorEdited()
+{
+    QColor color(m_ui->textColorEdit->text());
+    if (!color.isValid()) {
+        QColor fallback(APPLICATION->settings()->get("CustomTextColor").toString());
+        if (!fallback.isValid())
+            fallback = QApplication::palette().color(QPalette::Text);
+        m_ui->textColorEdit->setText(fallback.name(QColor::HexRgb));
+        updateTextColorPreview();
+        return;
+    }
+
+    m_ui->textColorEdit->setText(color.name(QColor::HexRgb));
+    applyCustomTextColor();
+}
+
+void AppearanceWidget::applyCustomTextColor()
+{
+    updateTextColorPreview();
+
+    QColor color(m_ui->textColorEdit->text());
+    if (!color.isValid())
+        color = QApplication::palette().color(QPalette::Text);
+
+    applyColorSetting("CustomTextColor", m_ui->customTextColorCheckBox->isChecked(), color.name(QColor::HexRgb));
+}
+
+void AppearanceWidget::updateTextColorPreview()
+{
+    QColor color(m_ui->textColorEdit->text());
+    if (!color.isValid())
+        color = QApplication::palette().color(QPalette::Text);
+
+    m_ui->textColorPreview->setStyleSheet(QString("background-color: %1;").arg(color.name(QColor::HexRgb)));
+}
+
+void AppearanceWidget::applyColorSetting(const QString& setting, bool enabled, const QString& value)
+{
+    const QString newValue = enabled ? value : QString();
+    SettingsObject* settings = APPLICATION->settings();
+    if (settings->get(setting).toString() == newValue)
+        return;
+
+    settings->set(setting, newValue);
+    APPLICATION->themeManager()->applyCurrentlySelectedTheme();
 }
 
 void AppearanceWidget::loadThemeSettings()
@@ -322,6 +395,19 @@ void AppearanceWidget::loadThemeSettings()
         m_ui->customBackgroundCheckBox->blockSignals(false);
         m_ui->backgroundColorEdit->blockSignals(false);
         onCustomBackgroundToggled(!customBackground.isEmpty());
+
+        const QString customText = settings->get("CustomTextColor").toString();
+        QColor textColor(customText);
+        if (!textColor.isValid())
+            textColor = QApplication::palette().color(QPalette::Text);
+
+        m_ui->customTextColorCheckBox->blockSignals(true);
+        m_ui->textColorEdit->blockSignals(true);
+        m_ui->customTextColorCheckBox->setChecked(!customText.isEmpty());
+        m_ui->textColorEdit->setText(textColor.name(QColor::HexRgb));
+        m_ui->customTextColorCheckBox->blockSignals(false);
+        m_ui->textColorEdit->blockSignals(false);
+        onCustomTextToggled(!customText.isEmpty());
 
         const QString currentCat = settings->get("BackgroundCat").toString();
         const auto cats = APPLICATION->themeManager()->getValidCatPacks();

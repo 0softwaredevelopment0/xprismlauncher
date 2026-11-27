@@ -56,6 +56,14 @@ class AppearanceWidget : public QWidget {
     void applyCustomBackgroundColor();
     void updateBackgroundColorPreview();
 
+    void onCustomTextToggled(bool enabled);
+    void onChooseTextColor();
+    void onTextColorEdited();
+    void applyCustomTextColor();
+    void updateTextColorPreview();
+
+    void applyColorSetting(const QString& setting, bool enabled, const QString& value);
+
     void updateConsolePreview();
     void updateCatPreview();
 
