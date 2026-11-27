@@ -60,6 +60,7 @@
 #include "minecraft/launch/ClaimAccount.h"
 #include "minecraft/launch/CreateGameFolders.h"
 #include "minecraft/launch/EnsureAvailableMemory.h"
+#include "minecraft/launch/EnsureAuthlibInjector.h"
 #include "minecraft/launch/EnsureOfflineLibraries.h"
 #include "minecraft/launch/ExtractNatives.h"
 #include "minecraft/launch/LauncherPartLaunch.h"
@@ -1249,6 +1250,11 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
     // reconstruct assets if needed
     {
         process->appendStep(makeShared<ReconstructAssets>(pptr));
+    }
+
+    // Ely.by sessions only work when the game's session server is redirected.
+    if (session->elyBy) {
+        process->appendStep(makeShared<EnsureAuthlibInjector>(pptr));
     }
 
     {

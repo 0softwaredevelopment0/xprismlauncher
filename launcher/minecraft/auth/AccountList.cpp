@@ -334,6 +334,9 @@ QVariant AccountList::data(const QModelIndex& index, int role) const
                         case AccountType::Offline: {
                             return tr("Non-licensed", "Account type");
                         }
+                        case AccountType::ElyBy: {
+                            return tr("Ely.by", "Account type");
+                        }
                     }
                     return tr("Unknown", "Account type");
                 }

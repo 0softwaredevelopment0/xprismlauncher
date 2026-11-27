@@ -35,6 +35,8 @@
 
 #include "LauncherPartLaunch.h"
 
+#include <QDir>
+#include <QFileInfo>
 #include <QRegularExpression>
 #include <QStandardPaths>
 
@@ -42,6 +44,7 @@
 #include "FileSystem.h"
 #include "launch/LaunchTask.h"
 #include "minecraft/MinecraftInstance.h"
+#include "minecraft/launch/EnsureAuthlibInjector.h"
 
 #if defined(Q_OS_LINUX) && defined(ENABLE_GAMEMODE)
 #include "gamemode_client.h"
@@ -115,6 +118,18 @@ void LauncherPartLaunch::executeTask()
     natPath = FS::getPathNameInLocal8bit(natPath);
 #endif
     args << "-Djava.library.path=" + natPath;
+
+    // Ely.by accounts need the session server redirected inside the game.
+    if (m_session && m_session->elyBy) {
+        const auto injector = EnsureAuthlibInjector::jarPath();
+        if (QFileInfo::exists(injector)) {
+            args << QString("-javaagent:%1=ely.by").arg(QDir::toNativeSeparators(injector));
+            emit logLine(tr("Using authlib-injector for the Ely.by session."), MessageLevel::Launcher);
+        } else {
+            emit logLine(tr("authlib-injector is missing; online features with the Ely.by account may not work."),
+                         MessageLevel::Warning);
+        }
+    }
 
     args << "-cp";
 #ifdef Q_OS_WIN

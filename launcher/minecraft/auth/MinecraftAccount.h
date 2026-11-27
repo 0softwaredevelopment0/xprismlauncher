@@ -85,6 +85,8 @@ class MinecraftAccount : public QObject, public Usable {
 
     static MinecraftAccountPtr createBlankMSA();
 
+    static MinecraftAccountPtr createBlankElyBy(const QString& username, const QString& password, const QString& twoFactorToken);
+
     static MinecraftAccountPtr createOffline(const QString& username);
 
     static MinecraftAccountPtr loadFromJsonV3(const QJsonObject& json);
@@ -128,6 +130,11 @@ class MinecraftAccount : public QObject, public Usable {
             } break;
             case AccountType::Offline: {
                 return "offline";
+            } break;
+            case AccountType::ElyBy: {
+                // authlib-injector redirects the session server; the game itself
+                // only understands the "mojang" user type.
+                return "mojang";
             } break;
             default: {
                 return "unknown";

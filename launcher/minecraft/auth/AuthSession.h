@@ -23,6 +23,8 @@ struct AuthSession {
     QString uuid;
     // 'msa' or 'offline', depending on account type
     QString user_type;
+    // true when the session belongs to an Ely.by account (authlib-injector needed)
+    bool elyBy = false;
     // the actual launch mode for this session
     LaunchMode launchMode;
 };

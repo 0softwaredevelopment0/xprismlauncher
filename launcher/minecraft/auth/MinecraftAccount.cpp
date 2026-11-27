@@ -74,6 +74,17 @@ MinecraftAccountPtr MinecraftAccount::createBlankMSA()
     return account;
 }
 
+MinecraftAccountPtr MinecraftAccount::createBlankElyBy(const QString& username, const QString& password, const QString& twoFactorToken)
+{
+    auto account = makeShared<MinecraftAccount>();
+    account->data.type = AccountType::ElyBy;
+    account->data.elyByUsername = username;
+    account->data.elyByPassword = password;
+    account->data.elyByTwoFactorToken = twoFactorToken;
+    account->data.yggdrasilToken.extra["clientToken"] = QUuid::createUuid().toString(QUuid::Id128);
+    return account;
+}
+
 MinecraftAccountPtr MinecraftAccount::createOffline(const QString& username)
 {
     auto account = makeShared<MinecraftAccount>();
@@ -251,6 +262,7 @@ void MinecraftAccount::fillSession(AuthSessionPtr session)
         session->uuid = uuidFromUsername(session->player_name).toString(QUuid::Id128);
     // 'legacy' or 'mojang', depending on account type
     session->user_type = typeString();
+    session->elyBy = data.type == AccountType::ElyBy;
     if (!session->access_token.isEmpty()) {
         session->session = "token:" + data.accessToken() + ":" + data.profileId();
     } else {
