@@ -49,6 +49,8 @@ class ThemeManager {
     void applyCurrentlySelectedTheme(bool initial = false);
     void setIconTheme(const QString& name);
     void setApplicationTheme(const QString& name, bool initial = false);
+    /// @brief Overrides the background colors of the current palette with the user selected color, if any.
+    void applyCustomBackgroundColor(ITheme* theme);
 
     /// @brief Returns the background based on selected and with events (Birthday, XMas, etc.)
     /// @param catName Optional, if you need a specific background.

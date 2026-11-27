@@ -110,6 +110,95 @@
           </property>
          </widget>
         </item>
+        <item row="4" column="0">
+         <widget class="QLabel" name="backgroundColorLabel">
+          <property name="text">
+           <string>Background Color:</string>
+          </property>
+          <property name="buddy">
+           <cstring>backgroundColorEdit</cstring>
+          </property>
+         </widget>
+        </item>
+        <item row="4" column="2">
+         <widget class="QWidget" name="backgroundColorWidget" native="true">
+          <layout class="QHBoxLayout" name="backgroundColorLayout">
+           <property name="leftMargin">
+            <number>0</number>
+           </property>
+           <property name="topMargin">
+            <number>0</number>
+           </property>
+           <property name="rightMargin">
+            <number>0</number>
+           </property>
+           <property name="bottomMargin">
+            <number>0</number>
+           </property>
+           <item>
+            <widget class="QCheckBox" name="customBackgroundCheckBox">
+             <property name="toolTip">
+              <string>Use a custom window background color instead of the one from the selected theme.</string>
+             </property>
+             <property name="text">
+              <string>Custom</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QLineEdit" name="backgroundColorEdit">
+             <property name="toolTip">
+              <string>Background color in hexadecimal notation, for example #1e1e2e.</string>
+             </property>
+             <property name="maxLength">
+              <number>9</number>
+             </property>
+             <property name="placeholderText">
+              <string>#RRGGBB</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QLabel" name="backgroundColorPreview">
+             <property name="sizePolicy">
+              <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+               <horstretch>0</horstretch>
+               <verstretch>0</verstretch>
+              </sizepolicy>
+             </property>
+             <property name="minimumSize">
+              <size>
+               <width>24</width>
+               <height>24</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>24</width>
+               <height>24</height>
+              </size>
+             </property>
+             <property name="frameShape">
+              <enum>QFrame::Shape::StyledPanel</enum>
+             </property>
+             <property name="text">
+              <string/>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QPushButton" name="backgroundColorButton">
+             <property name="toolTip">
+              <string>Pick a background color.</string>
+             </property>
+             <property name="text">
+              <string>Choose...</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+        </item>
         <item row="0" column="0">
          <widget class="QLabel" name="widgetStyleLabel">
           <property name="text">
@@ -639,6 +728,9 @@
   <tabstop>iconsFolder</tabstop>
   <tabstop>catPackComboBox</tabstop>
   <tabstop>catPackFolder</tabstop>
+  <tabstop>customBackgroundCheckBox</tabstop>
+  <tabstop>backgroundColorEdit</tabstop>
+  <tabstop>backgroundColorButton</tabstop>
   <tabstop>reloadThemesButton</tabstop>
   <tabstop>consoleFont</tabstop>
   <tabstop>fontSizeBox</tabstop>

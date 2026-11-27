@@ -50,6 +50,12 @@ class AppearanceWidget : public QWidget {
     void applyWidgetTheme(int index);
     void applyCatTheme(int index);
 
+    void onCustomBackgroundToggled(bool enabled);
+    void onChooseBackgroundColor();
+    void onBackgroundColorEdited();
+    void applyCustomBackgroundColor();
+    void updateBackgroundColorPreview();
+
     void updateConsolePreview();
     void updateCatPreview();
 

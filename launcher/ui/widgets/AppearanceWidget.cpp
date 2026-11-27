@@ -38,7 +38,10 @@
 #include "ui_AppearanceWidget.h"
 
 #include <DesktopServices.h>
+#include <QApplication>
+#include <QColorDialog>
 #include <QGraphicsOpacityEffect>
+#include <QLineEdit>
 #include "BuildConfig.h"
 #include "ui/themes/ITheme.h"
 #include "ui/themes/ThemeManager.h"
@@ -61,6 +64,8 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
         m_ui->catPackLabel->hide();
         m_ui->catPackComboBox->hide();
         m_ui->catPackFolder->hide();
+        m_ui->backgroundColorLabel->hide();
+        m_ui->backgroundColorWidget->hide();
         m_ui->settingsBox->hide();
         m_ui->consolePreview->hide();
         m_ui->catPreview->hide();
@@ -89,6 +94,10 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
         m_themeSettingsLoaded = false;
         loadThemeSettings();
     });
+
+    connect(m_ui->customBackgroundCheckBox, &QCheckBox::toggled, this, &AppearanceWidget::onCustomBackgroundToggled);
+    connect(m_ui->backgroundColorButton, &QPushButton::clicked, this, &AppearanceWidget::onChooseBackgroundColor);
+    connect(m_ui->backgroundColorEdit, &QLineEdit::editingFinished, this, &AppearanceWidget::onBackgroundColorEdited);
 }
 
 AppearanceWidget::~AppearanceWidget()
@@ -110,6 +119,14 @@ void AppearanceWidget::applySettings()
     settings->set("CatOpacity", m_ui->catOpacitySlider->value());
     auto catFit = m_ui->catFitComboBox->currentIndex();
     settings->set("CatFit", catFit == 0 ? "fit" : catFit == 1 ? "fill" : "strech");
+
+    if (!m_themesOnly) {
+        QColor backgroundColor(m_ui->backgroundColorEdit->text());
+        const QString value = m_ui->customBackgroundCheckBox->isChecked() && backgroundColor.isValid()
+                                  ? backgroundColor.name(QColor::HexRgb)
+                                  : QString();
+        settings->set("CustomBackgroundColor", value);
+    }
 }
 
 void AppearanceWidget::loadSettings()
@@ -175,6 +192,73 @@ void AppearanceWidget::applyCatTheme(int index)
     updateCatPreview();
 }
 
+void AppearanceWidget::onCustomBackgroundToggled(bool enabled)
+{
+    m_ui->backgroundColorEdit->setEnabled(enabled);
+    m_ui->backgroundColorPreview->setEnabled(enabled);
+    m_ui->backgroundColorButton->setEnabled(enabled);
+
+    applyCustomBackgroundColor();
+}
+
+void AppearanceWidget::onChooseBackgroundColor()
+{
+    QColor current(m_ui->backgroundColorEdit->text());
+    if (!current.isValid())
+        current = QApplication::palette().color(QPalette::Window);
+
+    const QColor color = QColorDialog::getColor(current, this, tr("Select Background Color"));
+    if (!color.isValid())
+        return;
+
+    m_ui->backgroundColorEdit->setText(color.name(QColor::HexRgb));
+    applyCustomBackgroundColor();
+}
+
+void AppearanceWidget::onBackgroundColorEdited()
+{
+    QColor color(m_ui->backgroundColorEdit->text());
+    if (!color.isValid()) {
+        QColor fallback(APPLICATION->settings()->get("CustomBackgroundColor").toString());
+        if (!fallback.isValid())
+            fallback = QApplication::palette().color(QPalette::Window);
+        m_ui->backgroundColorEdit->setText(fallback.name(QColor::HexRgb));
+        updateBackgroundColorPreview();
+        return;
+    }
+
+    // Normalize the input, e.g. "#ABC" or "abc" to "#aabbcc".
+    m_ui->backgroundColorEdit->setText(color.name(QColor::HexRgb));
+    applyCustomBackgroundColor();
+}
+
+void AppearanceWidget::applyCustomBackgroundColor()
+{
+    updateBackgroundColorPreview();
+
+    const bool enabled = m_ui->customBackgroundCheckBox->isChecked();
+    QColor color(m_ui->backgroundColorEdit->text());
+    if (!color.isValid())
+        color = QApplication::palette().color(QPalette::Window);
+
+    const QString value = enabled ? color.name(QColor::HexRgb) : QString();
+    SettingsObject* settings = APPLICATION->settings();
+    if (settings->get("CustomBackgroundColor").toString() == value)
+        return;
+
+    settings->set("CustomBackgroundColor", value);
+    APPLICATION->themeManager()->applyCurrentlySelectedTheme();
+}
+
+void AppearanceWidget::updateBackgroundColorPreview()
+{
+    QColor color(m_ui->backgroundColorEdit->text());
+    if (!color.isValid())
+        color = QApplication::palette().color(QPalette::Window);
+
+    m_ui->backgroundColorPreview->setStyleSheet(QString("background-color: %1;").arg(color.name(QColor::HexRgb)));
+}
+
 void AppearanceWidget::loadThemeSettings()
 {
     if (m_themeSettingsLoaded) {
@@ -226,6 +310,19 @@ void AppearanceWidget::loadThemeSettings()
     }
 
     if (!m_themesOnly) {
+        const QString customBackground = settings->get("CustomBackgroundColor").toString();
+        QColor backgroundColor(customBackground);
+        if (!backgroundColor.isValid())
+            backgroundColor = QApplication::palette().color(QPalette::Window);
+
+        m_ui->customBackgroundCheckBox->blockSignals(true);
+        m_ui->backgroundColorEdit->blockSignals(true);
+        m_ui->customBackgroundCheckBox->setChecked(!customBackground.isEmpty());
+        m_ui->backgroundColorEdit->setText(backgroundColor.name(QColor::HexRgb));
+        m_ui->customBackgroundCheckBox->blockSignals(false);
+        m_ui->backgroundColorEdit->blockSignals(false);
+        onCustomBackgroundToggled(!customBackground.isEmpty());
+
         const QString currentCat = settings->get("BackgroundCat").toString();
         const auto cats = APPLICATION->themeManager()->getValidCatPacks();
         for (int i = 0; i < cats.count(); ++i) {

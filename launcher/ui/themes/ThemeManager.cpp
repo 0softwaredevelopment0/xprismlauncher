@@ -26,6 +26,7 @@
 #include <QStyle>
 #include <QStyleFactory>
 #include "Result.h"
+#include "rainbow.h"
 #include "ui/themes/BrightTheme.h"
 #include "ui/themes/CatPack.h"
 #include "ui/themes/CustomTheme.h"
@@ -269,12 +270,45 @@ void ThemeManager::setApplicationTheme(const QString& name, bool initial)
         auto& theme = themeIter->second;
         themeDebugLog() << "applying theme" << theme->name();
         theme->apply(initial);
+        applyCustomBackgroundColor(theme.get());
         setTitlebarColorOfAllWindowsOnMac(qApp->palette().window().color());
 
         m_logColors = theme->logColorScheme();
     } else {
         themeWarningLog() << "Tried to set invalid theme:" << name;
     }
+}
+
+void ThemeManager::applyCustomBackgroundColor(ITheme* theme)
+{
+    const QColor color(APPLICATION->settings()->get("CustomBackgroundColor").toString());
+    if (!color.isValid())
+        return;
+
+    QPalette palette = qApp->palette();
+
+    // Slightly shift the base color so that item cards stay distinguishable from the window background.
+    const qreal luma = Rainbow::luma(color);
+    const QColor baseColor = Rainbow::shade(color, luma < 0.5 ? -0.12 : -0.03);
+
+    palette.setColor(QPalette::Window, color);
+    palette.setColor(QPalette::Base, baseColor);
+
+    if (theme != nullptr) {
+        palette.setColor(QPalette::Disabled, QPalette::Window,
+                         Rainbow::mix(color, theme->fadeColor(), theme->fadeAmount()));
+        palette.setColor(QPalette::Disabled, QPalette::Base,
+                         Rainbow::mix(baseColor, theme->fadeColor(), theme->fadeAmount()));
+    }
+
+    // Keep text readable on custom backgrounds that clash with the theme's text color.
+    const QColor idealTextColor = luma < 0.5 ? QColor(Qt::white) : QColor(Qt::black);
+    for (const auto role : { QPalette::Text, QPalette::WindowText }) {
+        if (Rainbow::contrastRatio(palette.color(QPalette::Active, role), color) < 4.5)
+            palette.setColor(role, idealTextColor);
+    }
+
+    qApp->setPalette(palette);
 }
 
 void ThemeManager::applyCurrentlySelectedTheme(bool initial)
