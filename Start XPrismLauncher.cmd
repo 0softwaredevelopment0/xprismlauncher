@@ -2,11 +2,12 @@
 rem Double-click launcher for the locally built XPrismLauncher.
 rem
 rem Why not just click install\prismlauncher.exe?
-rem   * TEMP/TMP are redirected into the repo. Prism's single-instance lock lives in
-rem     %TEMP%; if that path is not writable the app decides another copy is already
-rem     running and exits with "Unable to redirect command to already running instance".
-rem   * --dir keeps instances/logs/accounts in .tools\run-data, so this build never
-rem     touches your real Prism Launcher installation in %APPDATA%\PrismLauncher.
+rem   * TEMP/TMP are redirected into the repo. Prism's single-instance lock prefers
+rem     %TEMP%; if that path is not writable the launcher falls back to the data folder,
+rem     but a writable TEMP keeps things predictable.
+rem   * The build is portable: everything (instances, accounts, settings, logs) lives in
+rem     install\UserData next to the exe, so it never touches %APPDATA% and the whole
+rem     folder can be copied to another PC.
 setlocal
 set "ROOT=%~dp0"
 set "TEMP=%ROOT%.tools\tmp"
@@ -18,4 +19,4 @@ if not exist "%ROOT%install\prismlauncher.exe" (
     pause
     exit /b 1
 )
-start "" "%ROOT%install\prismlauncher.exe" --dir "%ROOT%.tools\run-data"
+start "" "%ROOT%install\prismlauncher.exe"

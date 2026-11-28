@@ -34,8 +34,13 @@ No prebuilt binaries are published for this fork — build it locally with the s
   - The launcher no longer enforces licensed-only gates: an account can be added without a licensed one, the
     first-run setup wizard stops asking for a Microsoft login once any account exists, and an instance launches
     instead of falling back to demo mode. The accounts table names the two kinds `Licensed` and `Non-licensed`.
-- **One-click Windows start** — `Start XPrismLauncher.cmd` runs the built launcher with a portable data directory
-  (`.tools\run-data`) and a writable `TEMP`, so it also works where writes to `%TEMP%` are restricted.
+- **Portable by design** — all data lives in a `UserData` folder next to `prismlauncher.exe` (instances, accounts,
+  settings, logs), so the launcher folder can be copied to another PC as is. On the first portable start, existing
+  data from `%APPDATA%\XPrismLauncher` is copied over once (with a progress dialog), skipping re-downloadable caches
+  (`assets`, `libraries`, `meta`, `java`, `cache`); the old folder is left untouched. `--dir` and
+  `XPRISMLAUNCHER_DATA_DIR` are accepted but ignored.
+- **One-click Windows start** — `Start XPrismLauncher.cmd` runs the built launcher with a writable `TEMP`, so it also
+  works where writes to `%TEMP%` are restricted by security software.
 - **Project-local build toolchain** — CMake, Ninja, Qt 6, vcpkg caches and temporary files all live under `.tools\`;
   nothing is installed system-wide. Scripts and pitfalls: `scripts\toolchain\README.md`.
 
@@ -47,7 +52,7 @@ Python with [uv](https://docs.astral.sh/uv/). CMake, Ninja, Qt and vcpkg are pro
 ```powershell
 . .\scripts\toolchain\env.ps1             # MSVC + Qt + CMake/Ninja + vcpkg into the current session
 .\scripts\toolchain\build.ps1 -Install   # configure + build Release + install\
-.\scripts\toolchain\run.ps1              # run install\prismlauncher.exe with a portable data directory
+.\scripts\toolchain\run.ps1              # run install\prismlauncher.exe (data stays in install\UserData)
 ```
 
 `cmake --install` is part of `-Install` on purpose: it deploys the Qt DLLs and plugins next to the binary and

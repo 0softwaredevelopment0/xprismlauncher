@@ -23,7 +23,7 @@ Result: `install\prismlauncher.exe` — self-contained (Qt DLLs and plugins depl
 | `.tools\vcpkg-cache` | vcpkg registry + binary caches | `X_VCPKG_REGISTRIES_CACHE` / `VCPKG_DEFAULT_BINARY_CACHE` |
 | `.tools\tmp` | `TEMP`/`TMP` for the build | see pitfall #2 |
 | `.tools\logs` | CMake/vcpkg/install logs of the last runs | — |
-| `.tools\run-data` | portable Prism data dir used by `run.ps1` | — |
+| `install\UserData` | portable Prism data dir (created by the launcher; keeps instances, accounts, settings) | — |
 
 MSVC comes from Visual Studio 2022 Community (`vcvars64.bat` is imported by `env.ps1`); the JDK is
 picked from installed JDK 8–19 (see pitfall #3).

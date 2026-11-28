@@ -91,6 +91,9 @@
 #include <QCommandLineParser>
 #include <QDebug>
 #include <QDir>
+#include <QDirIterator>
+#include <QFile>
+#include <QProgressDialog>
 #include <QFileInfo>
 #include <QFileOpenEvent>
 #include <QIcon>
@@ -180,6 +183,91 @@ static bool isWritableLauncherDataPath(const QString& path)
 
     probe.close();
     QFile::remove(probePath);
+    return true;
+}
+
+// Folders in the old AppData data folder that are caches or can be downloaded again. They are not
+// copied into the portable folder: that keeps the one-time migration to the actual user data
+// (instances, accounts, settings) instead of every asset and library cache.
+static const QStringList s_skippedDataFolders{QStringLiteral("assets"), QStringLiteral("cache"), QStringLiteral("libraries"),
+                                              QStringLiteral("meta"),   QStringLiteral("metacache"), QStringLiteral("java"),
+                                              QStringLiteral("logs")};
+
+// Recursive copy used for the one-time move of the data the launcher used to keep in AppData.
+// Shows a progress dialog because an existing installation can easily be tens of gigabytes.
+// Symlinks are skipped: they are not part of a portable folder anyway.
+static bool copyLauncherDataRecursively(const QString& source, const QString& destination)
+{
+    const QDir sourceDir(source);
+    if (!sourceDir.exists())
+        return false;
+
+    struct Entry {
+        QString absolutePath;
+        bool directory;
+    };
+
+    QList<Entry> entries;
+    const auto topLevel = sourceDir.entryInfoList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden, QDir::NoSort);
+    for (const auto& topLevelEntry : topLevel) {
+        if (s_skippedDataFolders.contains(topLevelEntry.fileName()))
+            continue;
+        if (topLevelEntry.isFile()) {
+            entries.append({topLevelEntry.absoluteFilePath(), false});
+            continue;
+        }
+        if (!topLevelEntry.isDir())
+            continue;
+
+        QDirIterator iterator(topLevelEntry.absoluteFilePath(), QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden,
+                              QDirIterator::Subdirectories);
+        while (iterator.hasNext()) {
+            iterator.next();
+            const QFileInfo info = iterator.fileInfo();
+            if (info.isDir() || info.isFile())
+                entries.append({info.absoluteFilePath(), info.isDir()});
+        }
+    }
+    if (entries.isEmpty())
+        return true;
+
+    QProgressDialog progress(QStringLiteral("Copying your existing launcher data to the portable folder..."),
+                             QStringLiteral("Cancel"), 0, entries.size());
+    progress.setWindowTitle(BuildConfig.LAUNCHER_NAME);
+    progress.setWindowModality(Qt::ApplicationModal);
+    progress.setMinimumDuration(0);
+    progress.setValue(0);
+
+    int done = 0;
+    QString currentTargetDir;
+    for (const auto& entry : entries) {
+        if ((done & 0x3F) == 0) {
+            if (progress.wasCanceled()) {
+                qWarning() << "Copying the existing launcher data was cancelled after" << done << "of" << entries.size() << "entries";
+                return false;
+            }
+            QCoreApplication::processEvents();
+        }
+
+        const QString targetPath = FS::PathCombine(destination, sourceDir.relativeFilePath(entry.absolutePath));
+        if (entry.directory) {
+            if (!FS::ensureFolderPathExists(targetPath))
+                return false;
+        } else {
+            const QString targetDir = QFileInfo(targetPath).absolutePath();
+            if (targetDir != currentTargetDir) {
+                if (!FS::ensureFolderPathExists(targetDir))
+                    return false;
+                currentTargetDir = targetDir;
+            }
+            if (!QFile::copy(entry.absolutePath, targetPath)) {
+                qWarning() << "Could not copy" << entry.absolutePath << "to" << targetPath;
+                return false;
+            }
+        }
+
+        progress.setValue(++done);
+    }
     return true;
 }
 
@@ -399,79 +487,54 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
     QString adjustedBy;
     QString dataPath;
-    // Only the implicit "persistent data path" may be replaced when it turns out to be unusable.
-    // An explicit --dir or <LAUNCHER>_DATA_DIR is what the user asked for and must not be changed.
-    bool allowDataPathFallback = false;
-    // change folder
-    QString dataDirEnv;
-    QString dirParam = parser.value("dir");
-    if (!dirParam.isEmpty()) {
-        // the dir param. it makes multimc data path point to whatever the user specified
-        // on command line
-        adjustedBy = "Command line";
-        dataPath = QDir(dirParam).absolutePath();
-    } else if (dataDirEnv = QProcessEnvironment::systemEnvironment().value(QString("%1_DATA_DIR").arg(BuildConfig.LAUNCHER_NAME.toUpper()));
-               !dataDirEnv.isEmpty()) {
-        adjustedBy = "System environment";
-        dataPath = QDir(dataDirEnv).absolutePath();
-    } else {
-        QDir foo;
+
+    // Portable-only build: everything lives in a UserData folder next to the launcher, so the same
+    // folder can be copied to another PC and nothing depends on AppData permissions.
+    // The old overrides are still parsed so existing shortcuts and scripts keep working, but they no
+    // longer move the data anywhere else.
+    const QString dirParam = parser.value("dir");
+    const QString dataDirEnv = QProcessEnvironment::systemEnvironment().value(QString("%1_DATA_DIR").arg(BuildConfig.LAUNCHER_NAME.toUpper()));
+    if (!dirParam.isEmpty() || !dataDirEnv.isEmpty()) {
+        std::cerr << "--dir and " << BuildConfig.LAUNCHER_NAME.toStdString()
+                  << "_DATA_DIR are ignored: this build always keeps its data next to the launcher\n";
+    }
+
+    dataPath = FS::PathCombine(m_rootPath, QStringLiteral("UserData"));
+    adjustedBy = "Portable data path";
+    m_portable = true;
+
+    // One-time migration of the data the launcher used to keep in AppData, so existing instances,
+    // accounts and settings carry over to the portable layout. Only runs when the portable folder is
+    // still empty; the old location is left untouched as a backup.
+    {
+        QDir legacyDir;
         if (DesktopServices::isSnap()) {
-            foo = QDir(qEnvironmentVariable("SNAP_USER_COMMON"));
+            legacyDir = QDir(qEnvironmentVariable("SNAP_USER_COMMON"));
         } else {
-            foo = QDir(FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), ".."));
+            legacyDir = QDir(FS::PathCombine(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation), ".."));
         }
+        const QString legacyDataPath = legacyDir.absolutePath();
 
-        dataPath = foo.absolutePath();
-        adjustedBy = "Persistent data path";
-        allowDataPathFallback = true;
-
-#ifndef Q_OS_MACOS
-        if (auto portableUserData = FS::PathCombine(m_rootPath, "UserData"); QDir(portableUserData).exists()) {
-            dataPath = portableUserData;
-            adjustedBy = "Portable user data path";
-            m_portable = true;
-            allowDataPathFallback = false;
-        } else if (QFile::exists(FS::PathCombine(m_rootPath, "portable.txt"))) {
-            dataPath = m_rootPath;
-            adjustedBy = "Portable data path";
-            m_portable = true;
-            allowDataPathFallback = false;
-        }
-#endif
-    }
-
-    // If the AppData location cannot be written to (permissions, read-only profile, security
-    // software, ...) fall back to the launcher's own directory and then to the directory the
-    // launcher was started from, so the portable copy still runs.
-    if (allowDataPathFallback && !isWritableLauncherDataPath(dataPath)) {
-        const QStringList fallbacks{
-            FS::PathCombine(m_rootPath, QStringLiteral("UserData")),
-            origcwdPath,
-        };
-        for (const auto& candidate : fallbacks) {
-            if (candidate.isEmpty() || QDir(candidate).absolutePath() == QDir(dataPath).absolutePath())
-                continue;
-            if (!isWritableLauncherDataPath(candidate))
-                continue;
-            std::cerr << "Launcher data folder " << dataPath.toStdString() << " is not writable, using "
-                      << QDir(candidate).absolutePath().toStdString() << " instead" << std::endl;
-            dataPath = QDir(candidate).absolutePath();
-            adjustedBy = "Fallback to launcher directory";
-            m_portable = true;
-            break;
+        const bool portableFolderIsEmpty = !QDir(dataPath).exists() || QDir(dataPath).isEmpty();
+        const bool legacyHasData = QDir(legacyDataPath).exists() && !QDir(legacyDataPath).isEmpty();
+        if (portableFolderIsEmpty && legacyHasData && QDir(legacyDataPath).absolutePath() != QDir(dataPath).absolutePath()) {
+            std::cerr << "Moving launcher data from " << legacyDataPath.toStdString() << " to the portable folder " << dataPath.toStdString() << "\n";
+            if (!copyLauncherDataRecursively(legacyDataPath, dataPath))
+                std::cerr << "Copying the old launcher data failed - starting with an empty portable data folder\n";
         }
     }
 
-    if (!FS::ensureFolderPathExists(dataPath)) {
+    if (!isWritableLauncherDataPath(dataPath)) {
         showFatalErrorMessage(
-            "The launcher data folder could not be created.",
-            QString("The launcher data folder could not be created.\n"
-                    "\n"
-                    "Make sure you have the right permissions to the launcher data folder and any folder needed to access it.\n"
+            "The portable data folder could not be created.",
+            QString("This build of XPrismLauncher stores everything in a \"UserData\" folder next to prismlauncher.exe:\n"
                     "(%1)\n"
                     "\n"
-                    "The launcher cannot continue until you fix this problem.")
+                    "That folder could not be created or written to. Move the launcher to a folder you can write to\n"
+                    "(for example C:\\Games\\XPrismLauncher) and start it again.\n"
+                    "\n"
+                    "Protected locations such as Documents or Program Files can block the launcher even when your\n"
+                    "account has permission; Windows Controlled Folder Access is a common cause.")
                 .arg(dataPath));
         return;
     }

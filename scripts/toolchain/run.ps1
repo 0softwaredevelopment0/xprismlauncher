@@ -1,10 +1,11 @@
-﻿# Runs the freshly built XPrismLauncher with a portable data directory.
+﻿# Runs the freshly built XPrismLauncher.
 #
 #   .\scripts\toolchain\run.ps1                  # start, wait -WaitSeconds, report, keep running
 #   .\scripts\toolchain\run.ps1 -KillAfter 15    # start, verify it is alive, then close it
 #
-# Data (instances, logs, config) goes to .tools\run-data so the build never touches the
-# user's real Prism Launcher installation.
+# The build is portable: data (instances, logs, config) lives next to the executable in
+# <exe dir>\UserData, so the build never touches the user's real Prism Launcher installation
+# and nothing depends on AppData permissions.
 
 [CmdletBinding()]
 param(
@@ -29,10 +30,9 @@ if (-not (Test-Path $exe)) {
     throw "Executable not found - run scripts\toolchain\build.ps1 -Install first"
 }
 
-$dataDir = Join-Path $Root '.tools\run-data'
-New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+$dataDir = Join-Path (Split-Path -Parent $exe) 'UserData'
 
-$proc = Start-Process -FilePath $exe -ArgumentList @('--dir', $dataDir) -PassThru
+$proc = Start-Process -FilePath $exe -PassThru
 Write-Host "Started prismlauncher.exe pid=$($proc.Id), data dir: $dataDir"
 
 Start-Sleep -Seconds $WaitSeconds
