@@ -45,6 +45,7 @@
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QRegularExpression>
+#include <QStringList>
 #include <QTime>
 #include "LockedFile.h"
 
@@ -112,13 +113,31 @@ ApplicationId ApplicationId::fromRawString(const QString& id)
     return ApplicationId(id);
 }
 
-LocalPeer::LocalPeer(QObject* parent, const ApplicationId& appId) : QObject(parent), id(appId)
+LocalPeer::LocalPeer(QObject* parent, const ApplicationId& appId, const QString& fallbackDir) : QObject(parent), id(appId)
 {
     socketName = id.toString();
     server.reset(new QLocalServer());
-    QString lockName = QDir(QDir::tempPath()).absolutePath() + QLatin1Char('/') + socketName + QLatin1String("-lockfile");
-    lockFile.reset(new LockedFile(lockName));
-    lockFile->open(QIODevice::ReadWrite);
+
+    // The lock file normally lives in the system temp directory. If that is not writable the
+    // launcher used to treat the failure as "another instance is already running" and exit
+    // silently, so fall back to a directory inside the data path instead.
+    QStringList lockDirs{QDir::tempPath()};
+    if (!fallbackDir.isEmpty() && QDir(fallbackDir).absolutePath() != QDir::tempPath())
+        lockDirs.append(fallbackDir);
+
+    for (const auto& dir : lockDirs) {
+        const QString lockName = QDir(dir).absolutePath() + QLatin1Char('/') + socketName + QLatin1String("-lockfile");
+        auto candidate = std::make_unique<LockedFile>(lockName);
+        if (!candidate->open(QIODevice::ReadWrite)) {
+            qWarning("LocalPeer: cannot open single-instance lock file %s: %s", qPrintable(lockName), qPrintable(candidate->errorString()));
+            continue;
+        }
+        lockFile = std::move(candidate);
+        break;
+    }
+
+    if (!lockFile)
+        qWarning("LocalPeer: no writable location for the single-instance lock file, continuing without single-instance protection");
 }
 
 LocalPeer::~LocalPeer() {}
@@ -130,6 +149,16 @@ ApplicationId LocalPeer::applicationId() const
 
 bool LocalPeer::isClient()
 {
+    // No lock file means we could not create one anywhere - there is nothing that could prove
+    // another instance is running, so carry on as the primary instance instead of exiting.
+    if (!lockFile) {
+        bool res = server->listen(socketName);
+        if (!res)
+            qWarning("QtSingleCoreApplication: listen on local socket failed, %s", qPrintable(server->errorString()));
+        connect(server.get(), &QLocalServer::newConnection, this, &LocalPeer::receiveConnection);
+        return false;
+    }
+
     if (lockFile->isLocked())
         return false;
 

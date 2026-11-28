@@ -450,7 +450,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
     auto appID = ApplicationId::fromPathAndVersion(QDir::currentPath(), BuildConfig.printableVersionString());
     {
         // FIXME: you can run the same binaries with multiple data dirs and they won't clash. This could cause issues for updates.
-        m_peerInstance = new LocalPeer(this, appID);
+        m_peerInstance = new LocalPeer(this, appID, m_dataPath);
         connect(m_peerInstance, &LocalPeer::messageReceived, this, &Application::messageReceived);
         if (m_peerInstance->isClient()) {
             bool sentMessage = false;

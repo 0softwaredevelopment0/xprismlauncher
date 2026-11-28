@@ -70,7 +70,9 @@ class LocalPeer : public QObject {
     Q_OBJECT
 
    public:
-    LocalPeer(QObject* parent, const ApplicationId& appId);
+    // fallbackDir is used for the single-instance lock file when the system temp directory
+    // is not writable (read-only temp, security software, redirected profile, ...).
+    LocalPeer(QObject* parent, const ApplicationId& appId, const QString& fallbackDir = {});
     ~LocalPeer();
     bool isClient();
     bool sendMessage(const QByteArray& message, int timeout);
