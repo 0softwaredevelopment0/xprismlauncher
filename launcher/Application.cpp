@@ -169,17 +169,32 @@ static const QLatin1String g_liveCheckFile("live.check");
 
 static bool isANSIColorConsole;
 
+// Last error of the data folder probe, so a failed start can tell the user *why* instead of just
+// pointing at the folder.
+static QString g_dataPathProbeError;
+
 // A directory can exist and look writable while security software (Controlled Folder Access and
 // the like) still denies creating files inside it, so probe with a real file write.
 static bool isWritableLauncherDataPath(const QString& path)
 {
-    if (path.isEmpty() || !FS::ensureFolderPathExists(path))
+    if (path.isEmpty()) {
+        g_dataPathProbeError = QStringLiteral("the data path is empty");
         return false;
+    }
+    if (!FS::ensureFolderPathExists(path)) {
+        g_dataPathProbeError = QStringLiteral("the folder could not be created");
+        return false;
+    }
 
-    const QString probePath = FS::PathCombine(path, QStringLiteral("write-test.tmp"));
+    // A unique name: a leftover probe file from a crashed run (or another copy of the launcher)
+    // must never make a perfectly writable folder look broken.
+    const QString probePath =
+        FS::PathCombine(path, QStringLiteral("write-test-%1.tmp").arg(QCoreApplication::applicationPid()));
     QFile probe(probePath);
-    if (!probe.open(QIODevice::WriteOnly))
+    if (!probe.open(QIODevice::WriteOnly)) {
+        g_dataPathProbeError = QStringLiteral("creating a file inside it failed: %1").arg(probe.errorString());
         return false;
+    }
 
     probe.close();
     QFile::remove(probePath);
@@ -530,12 +545,12 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
             QString("This build of XPrismLauncher stores everything in a \"UserData\" folder next to prismlauncher.exe:\n"
                     "(%1)\n"
                     "\n"
-                    "That folder could not be created or written to. Move the launcher to a folder you can write to\n"
-                    "(for example C:\\Games\\XPrismLauncher) and start it again.\n"
+                    "Reason: %2\n"
                     "\n"
-                    "Protected locations such as Documents or Program Files can block the launcher even when your\n"
-                    "account has permission; Windows Controlled Folder Access is a common cause.")
-                .arg(dataPath));
+                    "Move the launcher to a folder you can write to (for example C:\\Games\\XPrismLauncher) and start\n"
+                    "it again. If the folder is writable from Explorer, security software (antivirus, Windows\n"
+                    "Controlled Folder Access) is the usual cause.")
+                .arg(dataPath, g_dataPathProbeError));
         return;
     }
     if (!QDir::setCurrent(dataPath)) {
