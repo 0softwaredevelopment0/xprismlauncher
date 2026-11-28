@@ -166,6 +166,24 @@ static const QLatin1String g_liveCheckFile("live.check");
 
 static bool isANSIColorConsole;
 
+// A directory can exist and look writable while security software (Controlled Folder Access and
+// the like) still denies creating files inside it, so probe with a real file write.
+static bool isWritableLauncherDataPath(const QString& path)
+{
+    if (path.isEmpty() || !FS::ensureFolderPathExists(path))
+        return false;
+
+    const QString probePath = FS::PathCombine(path, QStringLiteral("write-test.tmp"));
+    QFile probe(probePath);
+    if (!probe.open(QIODevice::WriteOnly))
+        return false;
+
+    probe.close();
+    QFile::remove(probePath);
+    return true;
+}
+
+
 static const QString g_defaultLogFormat = QStringLiteral(
     "%{time process}"
     " "
@@ -381,6 +399,9 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
     QString adjustedBy;
     QString dataPath;
+    // Only the implicit "persistent data path" may be replaced when it turns out to be unusable.
+    // An explicit --dir or <LAUNCHER>_DATA_DIR is what the user asked for and must not be changed.
+    bool allowDataPathFallback = false;
     // change folder
     QString dataDirEnv;
     QString dirParam = parser.value("dir");
@@ -403,18 +424,43 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         dataPath = foo.absolutePath();
         adjustedBy = "Persistent data path";
+        allowDataPathFallback = true;
 
 #ifndef Q_OS_MACOS
         if (auto portableUserData = FS::PathCombine(m_rootPath, "UserData"); QDir(portableUserData).exists()) {
             dataPath = portableUserData;
             adjustedBy = "Portable user data path";
             m_portable = true;
+            allowDataPathFallback = false;
         } else if (QFile::exists(FS::PathCombine(m_rootPath, "portable.txt"))) {
             dataPath = m_rootPath;
             adjustedBy = "Portable data path";
             m_portable = true;
+            allowDataPathFallback = false;
         }
 #endif
+    }
+
+    // If the AppData location cannot be written to (permissions, read-only profile, security
+    // software, ...) fall back to the launcher's own directory and then to the directory the
+    // launcher was started from, so the portable copy still runs.
+    if (allowDataPathFallback && !isWritableLauncherDataPath(dataPath)) {
+        const QStringList fallbacks{
+            FS::PathCombine(m_rootPath, QStringLiteral("UserData")),
+            origcwdPath,
+        };
+        for (const auto& candidate : fallbacks) {
+            if (candidate.isEmpty() || QDir(candidate).absolutePath() == QDir(dataPath).absolutePath())
+                continue;
+            if (!isWritableLauncherDataPath(candidate))
+                continue;
+            std::cerr << "Launcher data folder " << dataPath.toStdString() << " is not writable, using "
+                      << QDir(candidate).absolutePath().toStdString() << " instead" << std::endl;
+            dataPath = QDir(candidate).absolutePath();
+            adjustedBy = "Fallback to launcher directory";
+            m_portable = true;
+            break;
+        }
     }
 
     if (!FS::ensureFolderPathExists(dataPath)) {
