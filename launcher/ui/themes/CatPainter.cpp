@@ -23,6 +23,10 @@
 
 CatPainter::CatPainter(const QString& path, QObject* parent) : QObject(parent)
 {
+    // The bundled GitHub logo can be recolored through the appearance settings.
+    if (path == QStringLiteral(":/backgrounds/github"))
+        m_tint = QColor(APPLICATION->settings()->get("GithubCatColor").toString());
+
     // Attempt to load as a movie
     m_movie = new QMovie(path, QByteArray(), this);
     if (m_movie->isValid()) {
@@ -34,15 +38,38 @@ CatPainter::CatPainter(const QString& path, QObject* parent) : QObject(parent)
         delete m_movie;
         m_movie = nullptr;
 
-        m_image = QPixmap(path);
+        m_image = tintPixmap(QPixmap(path), m_tint);
     }
+}
+
+QPixmap CatPainter::tintPixmap(const QPixmap& pixmap, const QColor& color)
+{
+    if (pixmap.isNull() || !color.isValid())
+        return pixmap;
+
+    QPixmap tinted(pixmap.size());
+    tinted.setDevicePixelRatio(pixmap.devicePixelRatio());
+    tinted.fill(Qt::transparent);
+
+    QPainter painter(&tinted);
+    painter.drawPixmap(0, 0, pixmap);
+    painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
+    painter.fillRect(tinted.rect(), color);
+
+    return tinted;
+}
+
+QPixmap CatPainter::githubPixmap()
+{
+    const QColor color(APPLICATION->settings()->get("GithubCatColor").toString());
+    return tintPixmap(QPixmap(":/backgrounds/github"), color);
 }
 
 void CatPainter::paint(QPainter* painter, const QRect& viewport)
 {
     QPixmap frame = m_image;
     if (m_movie && m_movie->isValid()) {
-        frame = m_movie->currentPixmap();
+        frame = tintPixmap(m_movie->currentPixmap(), m_tint);
     }
 
     auto fit = APPLICATION->settings()->get("CatFit").toString();

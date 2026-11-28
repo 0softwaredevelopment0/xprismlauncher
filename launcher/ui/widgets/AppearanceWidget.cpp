@@ -44,6 +44,7 @@
 #include <QLineEdit>
 #include <QSignalBlocker>
 #include "BuildConfig.h"
+#include "ui/themes/CatPainter.h"
 #include "ui/themes/ITheme.h"
 #include "ui/themes/ThemeManager.h"
 
@@ -88,9 +89,13 @@ AppearanceWidget::AppearanceWidget(bool themesOnly, QWidget* parent)
     connect(m_ui->catOpacitySlider, &QAbstractSlider::valueChanged, this, &AppearanceWidget::updateCatPreview);
     connect(m_ui->githubCatCheckBox, &QCheckBox::toggled, this, [this](bool enabled) {
         APPLICATION->settings()->set("GithubCatIcons", enabled);
+        updateGithubCatColorState();
         APPLICATION->currentCatChanged(m_ui->catPackComboBox->currentIndex());
         updateCatPreview();
     });
+    connect(m_ui->githubCatColorCheckBox, &QCheckBox::toggled, this, &AppearanceWidget::onGithubCatColorToggled);
+    connect(m_ui->githubCatColorButton, &QPushButton::clicked, this, &AppearanceWidget::onChooseGithubCatColor);
+    connect(m_ui->githubCatColorEdit, &QLineEdit::editingFinished, this, &AppearanceWidget::onGithubCatColorEdited);
 
     connect(m_ui->iconsFolder, &QPushButton::clicked, this,
             [] { DesktopServices::openPath(APPLICATION->themeManager()->getIconThemesFolder().path()); });
@@ -130,6 +135,10 @@ void AppearanceWidget::applySettings()
     }
     settings->set("CatOpacity", m_ui->catOpacitySlider->value());
     settings->set("GithubCatIcons", m_ui->githubCatCheckBox->isChecked());
+    QColor githubCatColor(m_ui->githubCatColorEdit->text());
+    settings->set("GithubCatColor", m_ui->githubCatColorCheckBox->isChecked() && githubCatColor.isValid()
+                                       ? githubCatColor.name(QColor::HexRgb)
+                                       : QString());
     auto catFit = m_ui->catFitComboBox->currentIndex();
     settings->set("CatFit", catFit == 0 ? "fit" : catFit == 1 ? "fill" : "strech");
 
@@ -167,6 +176,19 @@ void AppearanceWidget::loadSettings()
         const QSignalBlocker blocker(m_ui->githubCatCheckBox);
         m_ui->githubCatCheckBox->setChecked(settings->get("GithubCatIcons").toBool());
     }
+
+    const QString githubCatColor = settings->get("GithubCatColor").toString();
+    QColor githubColor(githubCatColor);
+    if (!githubColor.isValid())
+        githubColor = QApplication::palette().color(QPalette::Text);
+    {
+        const QSignalBlocker checkboxBlocker(m_ui->githubCatColorCheckBox);
+        const QSignalBlocker editBlocker(m_ui->githubCatColorEdit);
+        m_ui->githubCatColorCheckBox->setChecked(!githubCatColor.isEmpty());
+        m_ui->githubCatColorEdit->setText(githubColor.name(QColor::HexRgb));
+    }
+    updateGithubCatColorState();
+    updateGithubCatColorPreview();
 
     auto catFit = settings->get("CatFit").toString();
     m_ui->catFitComboBox->setCurrentIndex(catFit == "fit" ? 0 : catFit == "fill" ? 1 : 2);
@@ -482,9 +504,91 @@ void AppearanceWidget::updateConsolePreview()
     print(tr("[FATAL] A terrifying fatal error!"), MessageLevel::Fatal);
 }
 
+void AppearanceWidget::updateGithubCatColorState()
+{
+    const bool githubEnabled = m_ui->githubCatCheckBox->isChecked();
+    const bool customColor = m_ui->githubCatColorCheckBox->isChecked();
+
+    m_ui->githubCatColorCheckBox->setEnabled(githubEnabled);
+    m_ui->githubCatColorEdit->setEnabled(githubEnabled && customColor);
+    m_ui->githubCatColorPreview->setEnabled(githubEnabled && customColor);
+    m_ui->githubCatColorButton->setEnabled(githubEnabled && customColor);
+}
+
+void AppearanceWidget::onGithubCatColorToggled(bool enabled)
+{
+    if (enabled && !QColor(m_ui->githubCatColorEdit->text()).isValid())
+        m_ui->githubCatColorEdit->setText(QApplication::palette().color(QPalette::Text).name(QColor::HexRgb));
+
+    updateGithubCatColorState();
+    applyGithubCatColor();
+}
+
+void AppearanceWidget::onChooseGithubCatColor()
+{
+    QColor current(m_ui->githubCatColorEdit->text());
+    if (!current.isValid())
+        current = QApplication::palette().color(QPalette::Text);
+
+    const QColor color = QColorDialog::getColor(current, this, tr("Select GitHub Icon Color"));
+    if (!color.isValid())
+        return;
+
+    m_ui->githubCatColorEdit->setText(color.name(QColor::HexRgb));
+    applyGithubCatColor();
+}
+
+void AppearanceWidget::onGithubCatColorEdited()
+{
+    QColor color(m_ui->githubCatColorEdit->text());
+    if (!color.isValid()) {
+        QColor fallback(APPLICATION->settings()->get("GithubCatColor").toString());
+        if (!fallback.isValid())
+            fallback = QApplication::palette().color(QPalette::Text);
+        m_ui->githubCatColorEdit->setText(fallback.name(QColor::HexRgb));
+        updateGithubCatColorPreview();
+        return;
+    }
+
+    m_ui->githubCatColorEdit->setText(color.name(QColor::HexRgb));
+    applyGithubCatColor();
+}
+
+void AppearanceWidget::applyGithubCatColor()
+{
+    updateGithubCatColorPreview();
+
+    QColor color(m_ui->githubCatColorEdit->text());
+    if (!color.isValid())
+        color = QApplication::palette().color(QPalette::Text);
+
+    const QString value = m_ui->githubCatColorCheckBox->isChecked() ? color.name(QColor::HexRgb) : QString();
+    SettingsObject* settings = APPLICATION->settings();
+    if (settings->get("GithubCatColor").toString() == value)
+        return;
+
+    settings->set("GithubCatColor", value);
+    APPLICATION->currentCatChanged(m_ui->catPackComboBox->currentIndex());
+    updateCatPreview();
+}
+
+void AppearanceWidget::updateGithubCatColorPreview()
+{
+    QColor color(m_ui->githubCatColorEdit->text());
+    if (!color.isValid())
+        color = QApplication::palette().color(QPalette::Text);
+
+    m_ui->githubCatColorPreview->setStyleSheet(QString("background-color: %1;").arg(color.name(QColor::HexRgb)));
+}
+
 void AppearanceWidget::updateCatPreview()
 {
-    QIcon catPackIcon(APPLICATION->themeManager()->getCatPack());
+    QIcon catPackIcon;
+    if (APPLICATION->settings()->get("GithubCatIcons").toBool()) {
+        catPackIcon = QIcon(CatPainter::githubPixmap());
+    } else {
+        catPackIcon = QIcon(APPLICATION->themeManager()->getCatPack());
+    }
     m_ui->catPreview->setIcon(catPackIcon);
 
     auto effect = dynamic_cast<QGraphicsOpacityEffect*>(m_ui->catPreview->graphicsEffect());

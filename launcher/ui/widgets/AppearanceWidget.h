@@ -64,6 +64,13 @@ class AppearanceWidget : public QWidget {
 
     void applyColorSetting(const QString& setting, bool enabled, const QString& value);
 
+    void updateGithubCatColorState();
+    void onGithubCatColorToggled(bool enabled);
+    void onChooseGithubCatColor();
+    void onGithubCatColorEdited();
+    void applyGithubCatColor();
+    void updateGithubCatColorPreview();
+
     void updateConsolePreview();
     void updateCatPreview();
 

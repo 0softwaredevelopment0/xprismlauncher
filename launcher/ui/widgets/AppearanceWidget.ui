@@ -408,6 +408,85 @@
           </widget>
          </item>
          <item>
+          <widget class="QWidget" name="githubCatColorWidget" native="true">
+           <layout class="QHBoxLayout" name="githubCatColorLayout">
+            <property name="leftMargin">
+             <number>20</number>
+            </property>
+            <property name="topMargin">
+             <number>0</number>
+            </property>
+            <property name="rightMargin">
+             <number>0</number>
+            </property>
+            <property name="bottomMargin">
+             <number>0</number>
+            </property>
+            <item>
+             <widget class="QCheckBox" name="githubCatColorCheckBox">
+              <property name="toolTip">
+               <string>Recolor the GitHub logo instead of using its original black color.</string>
+              </property>
+              <property name="text">
+               <string>Custom icon color</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLineEdit" name="githubCatColorEdit">
+              <property name="toolTip">
+               <string>Icon color in hexadecimal notation, for example #cdd6f4.</string>
+              </property>
+              <property name="maxLength">
+               <number>9</number>
+              </property>
+              <property name="placeholderText">
+               <string>#RRGGBB</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="githubCatColorPreview">
+              <property name="sizePolicy">
+               <sizepolicy hsizetype="Fixed" vsizetype="Fixed">
+                <horstretch>0</horstretch>
+                <verstretch>0</verstretch>
+               </sizepolicy>
+              </property>
+              <property name="minimumSize">
+               <size>
+                <width>24</width>
+                <height>24</height>
+               </size>
+              </property>
+              <property name="maximumSize">
+               <size>
+                <width>24</width>
+                <height>24</height>
+               </size>
+              </property>
+              <property name="frameShape">
+               <enum>QFrame::Shape::StyledPanel</enum>
+              </property>
+              <property name="text">
+               <string/>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="githubCatColorButton">
+              <property name="toolTip">
+               <string>Pick a color for the GitHub icon.</string>
+              </property>
+              <property name="text">
+               <string>Choose...</string>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </widget>
+         </item>
+         <item>
           <widget class="QLabel" name="catOpacityLabel">
            <property name="text">
             <string>Cat Opacity</string>
@@ -838,6 +917,9 @@
   <tabstop>fontSizeBox</tabstop>
   <tabstop>enableCatCheckBox</tabstop>
   <tabstop>githubCatCheckBox</tabstop>
+  <tabstop>githubCatColorCheckBox</tabstop>
+  <tabstop>githubCatColorEdit</tabstop>
+  <tabstop>githubCatColorButton</tabstop>
   <tabstop>catOpacitySlider</tabstop>
   <tabstop>catFitComboBox</tabstop>
   <tabstop>consolePreview</tabstop>

@@ -18,6 +18,7 @@
 
 #pragma once
 
+#include <QColor>
 #include <QMovie>
 #include <QPainter>
 #include <QPixmap>
@@ -30,10 +31,16 @@ class CatPainter : public QObject {
     virtual ~CatPainter() = default;
     void paint(QPainter*, const QRect&);
 
+    /// @brief Replaces every non-transparent pixel with the given color, keeping the shape of the image.
+    static QPixmap tintPixmap(const QPixmap& pixmap, const QColor& color);
+    /// @brief The GitHub logo, tinted with the configured icon color when one is set.
+    static QPixmap githubPixmap();
+
    signals:
     void updateFrame();
 
    private:
     QMovie* m_movie = nullptr;
     QPixmap m_image;
+    QColor m_tint;
 };

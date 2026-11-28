@@ -107,6 +107,7 @@
 #include "ui/instanceview/InstanceDelegate.h"
 #include "ui/instanceview/InstanceProxyModel.h"
 #include "ui/instanceview/InstanceView.h"
+#include "ui/themes/CatPainter.h"
 #include "ui/themes/ITheme.h"
 #include "ui/themes/ThemeManager.h"
 #include "ui/widgets/EditableLabel.h"
@@ -809,7 +810,7 @@ void MainWindow::updateCatState()
 void MainWindow::updateCatIcon()
 {
     const bool githubCat = APPLICATION->settings()->get("GithubCatIcons").toBool();
-    ui->actionCAT->setIcon(githubCat ? QIcon(":/backgrounds/github") : QIcon::fromTheme("cat"));
+    ui->actionCAT->setIcon(githubCat ? QIcon(CatPainter::githubPixmap()) : QIcon::fromTheme("cat"));
 }
 
 void MainWindow::runModalTask(Task* task)
