@@ -593,8 +593,6 @@ QStringList MinecraftInstance::javaArguments()
 {
     QStringList args;
 
-    args << "-Duser.language=en";
-
     // custom args go first. we want to override them if we have our own here.
     args.append(extraArguments());
 
@@ -1289,7 +1287,7 @@ ModFolderModel* MinecraftInstance::loaderModList()
 {
     if (!m_loader_mod_list) {
         bool is_indexed = !APPLICATION->settings()->get("ModMetadataDisabled").toBool();
-        m_loader_mod_list.reset(new ModFolderModel(modsRoot(), this, is_indexed, true));
+        m_loader_mod_list.reset(new ModFolderModel(modsRoot(), this, is_indexed, true, "mods"));
     }
     return m_loader_mod_list.get();
 }
@@ -1298,7 +1296,7 @@ ModFolderModel* MinecraftInstance::coreModList()
 {
     if (!m_core_mod_list) {
         bool is_indexed = !APPLICATION->settings()->get("ModMetadataDisabled").toBool();
-        m_core_mod_list.reset(new ModFolderModel(coreModsDir(), this, is_indexed, true));
+        m_core_mod_list.reset(new ModFolderModel(coreModsDir(), this, is_indexed, true, "coremods"));
     }
     return m_core_mod_list.get();
 }
@@ -1307,7 +1305,7 @@ ModFolderModel* MinecraftInstance::nilModList()
 {
     if (!m_nil_mod_list) {
         bool is_indexed = !APPLICATION->settings()->get("ModMetadataDisabled").toBool();
-        m_nil_mod_list.reset(new ModFolderModel(nilModsDir(), this, is_indexed, false));
+        m_nil_mod_list.reset(new ModFolderModel(nilModsDir(), this, is_indexed, false, "nilmods"));
     }
     return m_nil_mod_list.get();
 }

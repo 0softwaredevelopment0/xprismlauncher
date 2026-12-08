@@ -161,7 +161,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         connect(ui->instanceToolBar, &QToolBar::orientationChanged, this, &MainWindow::updateInstanceToolBarOrientation);
 
         // FIXME: why doesn't this work when done in the UI file?
-        ui->instanceToolBar->setMinimumWidth(140);
+        ui->instanceToolBar->setMinimumWidth(120);
 
         // if you try to add a widget to a toolbar in a .ui file
         // qt designer will delete it when you save the file >:(
@@ -206,7 +206,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         m_instanceToolBarTopSeparator = ui->instanceToolBar->insertSeparator(ui->actionLaunchInstance);
     }
 
-    // set the menu for the folders help, accounts, and export tool buttons
+    // set action menus
     {
         auto foldersMenuButton = dynamic_cast<QToolButton*>(ui->mainToolBar->widgetForAction(ui->actionFoldersButton));
         ui->actionFoldersButton->setMenu(ui->foldersMenu);
@@ -220,6 +220,14 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
 
         auto accountMenuButton = dynamic_cast<QToolButton*>(ui->mainToolBar->widgetForAction(ui->actionAccountsButton));
         accountMenuButton->setPopupMode(QToolButton::InstantPopup);
+
+        auto* instanceFolderMenu = new QMenu(this);
+        instanceFolderMenu->addAction(ui->actionViewInstanceDataFolder);
+        instanceFolderMenu->addAction(ui->actionViewInstanceDotMinecraftFolder);
+        instanceFolderMenu->addAction(ui->actionViewInstanceModsFolder);
+        instanceFolderMenu->addAction(ui->actionViewInstanceModConfigsFolder);
+        instanceFolderMenu->addAction(ui->actionViewInstanceScreenshotsFolder);
+        ui->actionViewSelectedInstFolder->setMenu(instanceFolderMenu);
 
         auto exportInstanceMenu = new QMenu(this);
         exportInstanceMenu->addAction(ui->actionExportInstanceZip);
@@ -358,6 +366,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     connect(APPLICATION, &Application::globalSettingsApplied, this, &MainWindow::globalSettingsClosed);
 
     m_statusLeft = new QLabel(tr("No instance selected"), this);
+    // Let the description shrink so a long one doesn't set the window's minimum width
+    m_statusLeft->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_statusCenter = new QLabel(tr("Total playtime: 0s"), this);
     statusBar()->addPermanentWidget(m_statusLeft, 1);
     statusBar()->addPermanentWidget(m_statusCenter, 0);
@@ -1562,6 +1572,43 @@ void MainWindow::on_actionViewSelectedInstFolder_triggered()
     if (m_selectedInstance) {
         QString str = m_selectedInstance->instanceRoot();
         DesktopServices::openPath(QFileInfo(str));
+    }
+}
+
+void MainWindow::on_actionViewInstanceDataFolder_triggered()
+{
+    on_actionViewSelectedInstFolder_triggered();
+}
+
+void MainWindow::on_actionViewInstanceDotMinecraftFolder_triggered()
+{
+    if (m_selectedInstance) {
+        QString str = m_selectedInstance->gameRoot();
+        DesktopServices::openPath(QFileInfo(str), true);
+    }
+}
+
+void MainWindow::on_actionViewInstanceModsFolder_triggered()
+{
+    if (m_selectedInstance) {
+        QString str = m_selectedInstance->modsRoot();
+        DesktopServices::openPath(QFileInfo(str), true);
+    }
+}
+
+void MainWindow::on_actionViewInstanceModConfigsFolder_triggered()
+{
+    if (m_selectedInstance) {
+        QString str = m_selectedInstance->instanceConfigFolder();
+        DesktopServices::openPath(QFileInfo(str), true);
+    }
+}
+
+void MainWindow::on_actionViewInstanceScreenshotsFolder_triggered()
+{
+    if (m_selectedInstance) {
+        QString str = m_selectedInstance->gameRoot();
+        DesktopServices::openPath(QFileInfo(FS::PathCombine(str, "screenshots")), true);
     }
 }
 
