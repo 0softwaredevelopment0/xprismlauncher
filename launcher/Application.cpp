@@ -44,6 +44,7 @@
 #include "BuildConfig.h"
 
 #include "DataMigrationTask.h"
+#include "Json.h"
 #include "java/JavaInstallList.h"
 #include "net/PasteUpload.h"
 #include "tasks/Task.h"
@@ -816,7 +817,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
 
         // Folders
         m_settings->registerSetting("InstanceDir", "instances");
-        m_settings->registerSetting("AdditionalInstanceDirs", QVariant(QStringList()));
+        m_settings->registerSetting("AdditionalInstanceDirs", "[]");
         m_settings->registerSetting("LastUsedInstDirForNewInstance", "");
         m_settings->registerSetting({ "CentralModsDir", "ModsDir" }, "mods");
         m_settings->registerSetting("IconsDir", "icons");
@@ -883,6 +884,10 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         auto defaultEnableAutoJava = m_settings->get("JavaPath").toString().isEmpty();
         m_settings->registerSetting("AutomaticJavaSwitch", defaultEnableAutoJava);
         m_settings->registerSetting("AutomaticJavaDownload", defaultEnableAutoJava);
+        // Enable automatic updates by default if we're downloading Java
+        m_settings->registerSetting("AutomaticJavaUpdate", m_settings->get("AutomaticJavaDownload").toBool());
+        // Used to reliably determine the true version of Java currently installed via the options above
+        m_settings->registerSetting("AutomaticJavaHashes", "{}");
         m_settings->registerSetting("UserAskedAboutAutomaticJavaDownload", false);
 
         // Legacy settings
@@ -1037,6 +1042,7 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         // Custom Technic Client ID
         m_settings->registerSetting("TechnicClientID", "");
 
+        m_settings->registerSetting("DisclosureFilter", "[]");
         // Init page provider
         {
             m_globalSettingsProvider = std::make_unique<GenericPageProvider>("");
@@ -1052,14 +1058,6 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         }
 
         qInfo() << "<> Settings loaded.";
-    }
-
-    // Initialize playtime settings, stored separately so this data can be synced
-    // independently of machine-specific configuration
-    {
-        m_playtimeSettings.reset(new INISettingsObject(QString("playtime.cfg"), this));
-        m_playtimeSettings->registerSetting("TotalPlayTime", 0);
-        m_playtimeSettings->registerSetting("TotalPlayTimeMigrated", false);
     }
 
 #ifndef QT_NO_ACCESSIBILITY
@@ -1119,7 +1117,8 @@ Application::Application(int& argc, char** argv) : QApplication(argc, argv)
         if (FS::checkProblemticPathJava(QDir(instDir))) {
             qWarning() << "Your instance path contains \'!\' and this is known to cause java problems!";
         }
-        QStringList additionalDirs = m_settings->get("AdditionalInstanceDirs").toStringList();
+        QStringList additionalDirs = Json::toStringList(m_settings->get("AdditionalInstanceDirs").toString());
+
         QStringList allInstDirs;
         allInstDirs << instDir;
         for (const auto& dir : additionalDirs) {

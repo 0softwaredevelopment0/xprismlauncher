@@ -47,6 +47,7 @@
 #include "Application.h"
 #include "Json.h"
 #include "LaunchController.h"
+#include "icons/IconList.h"
 #include "launch/LaunchTask.h"
 #include "settings/Setting.h"
 
@@ -75,6 +76,40 @@ BaseInstance::BaseInstance(SettingsObject* globalSettings, std::unique_ptr<Setti
 {
     m_settings->registerSetting("name", "Unnamed Instance");
     m_settings->registerSetting("iconKey", "default");
+
+    const auto currentIconKey = m_settings->get("iconKey").toString();
+    if (APPLICATION->icons()->getIconIndex(currentIconKey) == -1) {
+        static const QHash<QString, QString> s_legacyIconMapping{
+            { "bee_legacy", "bee" },
+            { "brick_legacy", "brick" },
+            { "chicken_legacy", "chicken" },
+            { "creeper_legacy", "creeper" },
+            { "diamond_legacy", "diamond" },
+            { "dirt_legacy", "dirt" },
+            { "enderman_legacy", "enderman" },
+            { "enderpearl_legacy", "enderpearl" },
+            { "flame_legacy", "flame" },
+            { "fox_legacy", "fox" },
+            { "ftb_logo_legacy", "ftb_logo" },
+            { "ftb_glow", "ftb_logo" },
+            { "gear_legacy", "gear" },
+            { "gold_legacy", "gold" },
+            { "grass_legacy", "grass" },
+            { "herobrine_legacy", "herobrine" },
+            { "iron_legacy", "iron" },
+            { "magitech_legacy", "magitech" },
+            { "meat_legacy", "meat" },
+            { "netherstar_legacy", "netherstar" },
+            { "planks_legacy", "planks" },
+            { "skeleton_legacy", "skeleton" },
+            { "squarecreeper_legacy", "squarecreeper" },
+            { "steve_legacy", "steve" },
+            { "stone_legacy", "stone" },
+            { "tnt_legacy", "tnt" },
+        };
+        m_settings->set("iconKey", s_legacyIconMapping.value(currentIconKey, currentIconKey));
+    }
+
     m_settings->registerSetting("notes", "");
 
     m_settings->registerSetting("lastLaunchTime", 0);
@@ -306,16 +341,11 @@ void BaseInstance::setMinecraftRunning(bool running)
         setLastLaunch(m_timeStarted.toMSecsSinceEpoch());
     } else {
         QDateTime timeEnded = QDateTime::currentDateTime();
-        qint64 secondsPlayed = m_timeStarted.secsTo(timeEnded);
 
+        qint64 secondsPlayed = m_timeStarted.secsTo(timeEnded);
         qint64 current = settings()->get("totalTimePlayed").toLongLong();
         settings()->set("totalTimePlayed", current + secondsPlayed);
         settings()->set("lastTimePlayed", secondsPlayed);
-
-        if (countTimePlayed()) {
-            qint64 globalTotal = APPLICATION->playtimeSettings()->get("TotalPlayTime").toLongLong();
-            APPLICATION->playtimeSettings()->set("TotalPlayTime", globalTotal + secondsPlayed);
-        }
 
         emit propertiesChanged();
     }

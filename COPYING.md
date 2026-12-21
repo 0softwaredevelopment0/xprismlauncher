@@ -1,4 +1,4 @@
-## Prism Launcher
+## Prism Launcher - GPLv3
 
      Prism Launcher - Minecraft Launcher
      Copyright (C) 2022-2026 Prism Launcher Contributors
@@ -32,7 +32,7 @@
          See the License for the specific language governing permissions and
          limitations under the License.
 
-## PolyMC
+## PolyMC - GPLv3
 
      PolyMC - Minecraft Launcher
      Copyright (C) 2021-2022 PolyMC Contributors
@@ -66,7 +66,7 @@
          See the License for the specific language governing permissions and
          limitations under the License.
 
-## MinGW-w64 runtime (Windows)
+## MinGW-w64 runtime (Windows) - Copyright
 
     Copyright (c) 2009, 2010, 2011, 2012, 2013 by the mingw-w64 project
 
@@ -108,14 +108,14 @@
 
     Information on third party licenses used in MinGW-w64 can be found in its COPYING.MinGW-w64-runtime.txt.
 
-## Qt 6
+## Qt 6 - LGPLv3
 
     Copyright (C) 2022 The Qt Company Ltd and other contributors.
     Contact: https://www.qt.io/licensing
 
     Licensed under LGPL v3
 
-## libnbt++
+## libnbt++ - LGPLv3
 
     libnbt++ - A library for the Minecraft Named Binary Tag format.
     Copyright (C) 2013, 2015  ljfa-ag
@@ -133,7 +133,7 @@
     You should have received a copy of the GNU Lesser General Public License
     along with libnbt++.  If not, see <http://www.gnu.org/licenses/>.
 
-## rainbow (KGuiAddons)
+## rainbow (KGuiAddons) - LGPLv3
 
     Copyright (C) 2007 Matthew Woehlke <mw_triad@users.sourceforge.net>
     Copyright (C) 2007 Olaf Schmidt <ojschmidt@kde.org>
@@ -156,7 +156,7 @@
     the Free Software Foundation, Inc., 51 Franklin Street, Fifth Floor,
     Boston, MA 02110-1301, USA.
 
-## cmark
+## cmark - ARR
 
     Copyright (c) 2014, John MacFarlane
 
@@ -185,7 +185,7 @@
     (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
     OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
-## Batch icon set
+## Batch icon set - Copyright
 
     You are free to use Batch (the "icon set") or any part thereof (the "icons")
     in any personal, open-source or commercial work without obligation of payment
@@ -201,7 +201,7 @@
     PUNITIVE OR EXEMPLARY DAMAGES ARISING OUT OF THE USE OF THE ICONS,
     EVEN IF LICENSOR HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
 
-## Material Design Icons
+## Material Design Icons - SILv1.1
 
     Copyright (c) 2014, Austin Andrews (http://materialdesignicons.com/),
     with Reserved Font Name Material Design Icons.
@@ -212,7 +212,7 @@
     This license is copied below, and is also available with a FAQ at:
     http://scripts.sil.org/OFL
 
-## launcher (`libraries/launcher`)
+## launcher (`libraries/launcher`) - GPLv3
 
      PolyMC - Minecraft Launcher
      Copyright (C) 2021-2022 PolyMC Contributors
@@ -263,7 +263,7 @@
          See the License for the specific language governing permissions and
          limitations under the License.
 
-## lionshead
+## lionshead - MIT
 
     Code has been taken from https://github.com/natefoo/lionshead and loosely
     translated to C++ laced with Qt.
@@ -290,7 +290,7 @@
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
-## tomlplusplus
+## tomlplusplus - MIT
 
     MIT License
 
@@ -309,7 +309,7 @@
     COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
     OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-## Gamemode
+## Gamemode - ARR
 
     Copyright (c) 2017-2022, Feral Interactive
     All rights reserved.
@@ -338,7 +338,7 @@
     ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
     POSSIBILITY OF SUCH DAMAGE.
 
-## Breeze icons
+## Breeze icons - LGPLv3
 
     Copyright (C) 2014 Uri Herrera <uri_herrera@nitrux.in> and others
 
@@ -355,7 +355,7 @@
     You should have received a copy of the GNU Lesser General Public
     License along with this library. If not, see <http://www.gnu.org/licenses/>.
 
-## Oxygen Icons
+## Oxygen Icons - LGPLv3
 
     The Oxygen Icon Theme
         Copyright (C) 2007 Nuno Pinheiro <nuno@oxygen-icons.org>
@@ -380,7 +380,7 @@
     You should have received a copy of the GNU Lesser General Public
     License along with this library. If not, see <http://www.gnu.org/licenses/>.
 
-## libqrencode (`fukuchi/libqrencode`)
+## libqrencode (`fukuchi/libqrencode`) - LGPLv3
 
     Copyright (C) 2020 libqrencode Authors
 
@@ -398,7 +398,7 @@
     License along with this library; if not, write to the Free Software
     Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
-## vcpkg (`cmake/vcpkg-ports`)
+## vcpkg (`cmake/vcpkg-ports`) - MIT
 
     MIT License
     
