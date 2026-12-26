@@ -19,21 +19,34 @@
 | Fork | [0softwaredevelopment0/xprismlauncher](https://github.com/0softwaredevelopment0/xprismlauncher) |
 | Upstream | [PrismLauncher/PrismLauncher](https://github.com/PrismLauncher/PrismLauncher) |
 | Working branch | `x/develop` — fork changes live here; `develop` mirrors upstream |
-| Based on | Prism Launcher 12.0.0 |
+| Based on | Prism Launcher 12.0.1 |
 
-No prebuilt binaries are published for this fork — build it locally with the steps below.
+### Download
+
+Ready-to-run portable builds for Windows are attached to the
+[latest release](https://github.com/0softwaredevelopment0/xprismlauncher/releases/latest). Download
+`XPrismLauncher-12.0.1-win64.zip`, extract it to any writable folder (for example `C:\Games\XPrismLauncher`) and run
+`prismlauncher.exe`. No installer is needed: Qt 6, the Java launch jars and a relocatable `qt.conf` are bundled, and
+all data is kept in `UserData` next to the executable. You can also build the launcher locally with the steps below.
 
 ### What is different from upstream
 
-- **Two account types instead of licensed accounts only**
+- **Three account types instead of licensed accounts only**
   - **Licensed (Microsoft)** — the usual Microsoft sign-in; a Microsoft account that owns Minecraft is required.
+  - **Ely.by** — sign in with an [Ely.by](https://ely.by) account through Yggdrasil; `authlib-injector` is downloaded
+    automatically and injected on launch. Created via `Accounts → Add Ely.by`.
   - **Non-licensed** — requires nothing but a nickname: no Microsoft account and no game licence. Created via
     `Accounts → Add non-licensed`, with the vanilla username rule (`3–16` characters, `A-Za-z0-9_`) or any nickname
-    when *Allow invalid usernames* is ticked. Such accounts always launch in offline mode, so they can play
-    singleplayer and offline-mode servers, but not online-mode ones.
+    when *Allow invalid usernames* is ticked. Such accounts launch with an offline session (nickname + offline UUID),
+    so they can play singleplayer and offline-mode servers, but not online-mode ones.
   - The launcher no longer enforces licensed-only gates: an account can be added without a licensed one, the
-    first-run setup wizard stops asking for a Microsoft login once any account exists, and an instance launches
-    instead of falling back to demo mode. The accounts table names the two kinds `Licensed` and `Non-licensed`.
+    first-run setup wizard stops asking for a login once any account exists, and an instance launches instead of
+    falling back to demo mode. The accounts table names the three kinds `Licensed`, `Ely.by` and `Non-licensed`.
+- **Appearance extras** — custom HEX colours for the window background, text and the GitHub cat icon are available in
+  the Appearance settings.
+- **Less upstream clutter** — the news bar and *More News* button are removed (no news feed is fetched), the setup
+  wizard no longer has an account greeting page, the automatic update popup is disabled, and the cat imagery in the
+  main window is replaced by a GitHub logo.
 - **Portable by design** — all data lives in a `UserData` folder next to `prismlauncher.exe` (instances, accounts,
   settings, logs), so the launcher folder can be copied to another PC as is. On the first portable start, existing
   data from `%APPDATA%\XPrismLauncher` is copied over once (with a progress dialog), skipping re-downloadable caches
